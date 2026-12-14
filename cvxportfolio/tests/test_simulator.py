@@ -360,6 +360,31 @@ class TestSimulator(CvxportfolioTest):
             # print(tcost, sim_cost)
             self.assertTrue(np.isclose(tcost, -sim_cost))
 
+    def test_costs_of_same_class(self):
+        """Test that several costs of the same class are all charged.
+
+        See https://github.com/cvxgrp/cvxportfolio/issues/211.
+        """
+        dates = pd.bdate_range('2025-02-03', periods=5, tz='UTC')
+        returns = pd.DataFrame(0., index=dates,
+            columns=['A', 'B', 'C', 'USDOLLAR'])
+        returns.iloc[0, :3] = .002
+
+        def run(fees):
+            sim = cvx.MarketSimulator(
+                returns=returns,
+                costs=[cvx.TransactionCost(a=fee, b=None) for fee in fees],
+                min_history=pd.Timedelta(0))
+            return sim.backtest(cvx.Uniform(), initial_value=1E6)
+
+        single = run([.0015])
+        for fees in ([.001, .0005], [.0005, .001]):
+            result = run(fees)
+            self.assertTrue(np.allclose(result.v, single.v))
+            self.assertTrue(np.allclose(
+                result.costs['TransactionCost'],
+                single.costs['TransactionCost'], equal_nan=True))
+
     def test_methods(self):
         """Test some methods of MarketSimulator."""
         simulator = MarketSimulator(
