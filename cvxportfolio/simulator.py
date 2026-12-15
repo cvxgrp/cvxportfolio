@@ -340,8 +340,13 @@ class MarketSimulator:
         # compute post-trade holdings (including cash balance)
         h_plus = h + u
 
-        # evaluate cost functions
-        realized_costs = {cost.__class__.__name__: getattr(cost,
+        # evaluate cost functions; costs of the same class are summed, since
+        # they are logged under the class name
+        realized_costs = {}
+        for cost in self.costs:
+            name = cost.__class__.__name__
+            realized_costs[name] = realized_costs.get(name, 0.) + getattr(
+                cost,
                 # to support interface before 1.2.0
                 'simulate_recursive' if hasattr(cost, 'simulate_recursive')
                 else 'simulate')(
@@ -352,7 +357,6 @@ class MarketSimulator:
                     current_weights=current_weights,
                     current_portfolio_value=current_portfolio_value,
                     t_next=t_next)
-                for cost in self.costs}
 
         # initialize tomorrow's holdings
         h_next = pd.Series(h_plus, copy=True)
