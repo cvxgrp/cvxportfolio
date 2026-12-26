@@ -341,18 +341,24 @@ class MarketSimulator:
         h_plus = h + u
 
         # evaluate cost functions
-        realized_costs = {cost.__class__.__name__: getattr(cost,
-                # to support interface before 1.2.0
+        realized_costs = {}
+        for cost in self.costs:
+            cost_name = cost.__class__.__name__
+            # to support interface before 1.2.0
+            simulate = getattr(
+                cost,
                 'simulate_recursive' if hasattr(cost, 'simulate_recursive')
-                else 'simulate')(
-                    t=t, u=u,  h_plus=h_plus, past_volumes=past_volumes,
-                    current_volumes=current_volumes, past_returns=past_returns,
-                    current_returns=current_returns,
-                    current_prices=current_prices,
-                    current_weights=current_weights,
-                    current_portfolio_value=current_portfolio_value,
-                    t_next=t_next)
-                for cost in self.costs}
+                else 'simulate')
+            realized_cost = simulate(
+                t=t, u=u, h_plus=h_plus, past_volumes=past_volumes,
+                current_volumes=current_volumes, past_returns=past_returns,
+                current_returns=current_returns,
+                current_prices=current_prices,
+                current_weights=current_weights,
+                current_portfolio_value=current_portfolio_value,
+                t_next=t_next)
+            realized_costs[cost_name] = (
+                realized_costs.get(cost_name, 0.) + realized_cost)
 
         # initialize tomorrow's holdings
         h_next = pd.Series(h_plus, copy=True)

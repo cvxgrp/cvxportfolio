@@ -228,6 +228,23 @@ class TestSimulator(CvxportfolioTest):
             # print(hcost, -sim_hcost)
             self.assertTrue(np.isclose(hcost, -sim_hcost))
 
+    def test_multiple_costs_same_class(self):
+        """Test every cost object is charged when classes repeat."""
+        dates = pd.bdate_range('2025-02-03', periods=5, tz='UTC')
+        returns = pd.DataFrame(
+            0., index=dates, columns=['A', 'B', 'C', 'USDOLLAR'])
+        returns.iloc[0, :3] = .002
+
+        for fees in ([.0015], [.0010, .0005], [.0005, .0010]):
+            costs = [cvx.TransactionCost(a=fee, b=None) for fee in fees]
+            sim = cvx.MarketSimulator(
+                returns=returns, costs=costs,
+                min_history=pd.Timedelta(0))
+            result = sim.backtest(cvx.Uniform(), initial_value=1_000_000.)
+            self.assertAlmostEqual(result.v.iloc[1], 1_000_500.)
+            self.assertAlmostEqual(
+                result.costs['TransactionCost'].iloc[0], 1500.)
+
     def test_transaction_cost_syntax(self):
         """Test syntax checks of (Stocks)TransactionCost."""
 
