@@ -95,6 +95,21 @@ class TestUtils(unittest.TestCase):
                 make_numeric(data)
 
 
+    def test_make_numeric_nullable(self):
+        """Convert nullable Pandas numbers to NumPy-backed numeric data."""
+        data = pd.Series([1.5, pd.NA, 3], dtype="Float64", name="returns")
+        expected = pd.Series([1.5, np.nan, 3], name="returns")
+        pd.testing.assert_series_equal(make_numeric(data), expected)
+
+        frame = pd.DataFrame({
+            "returns": data,
+            "volume": pd.Series([10, 20, pd.NA], dtype="Int64"),
+        })
+        expected_frame = pd.DataFrame({
+            "returns": expected, "volume": [10.0, 20.0, np.nan],
+        })
+        pd.testing.assert_frame_equal(make_numeric(frame), expected_frame)
+
 if __name__ == '__main__':
 
     unittest.main() # pragma: no cover

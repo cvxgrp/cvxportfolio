@@ -116,18 +116,25 @@ def make_numeric(np_or_pd):
     :rtype: np.array, pd.Series, pd.DataFrame, object
     """
 
+    def numpy_number(dtype):
+        # Pandas nullable/Arrow dtypes are not understood by np.issubdtype.
+        return isinstance(dtype, np.dtype) and np.issubdtype(dtype, np.number)
+
     try:
         if isinstance(np_or_pd, np.ndarray):
             if not np.issubdtype(np_or_pd.dtype, np.number):
                 return np_or_pd.astype(float)
 
         if isinstance(np_or_pd, pd.Series):
-            if not np.issubdtype(np_or_pd.dtype, np.number):
-                return pd.to_numeric(np_or_pd)
+            if numpy_number(np_or_pd.dtype):
+                return np_or_pd
+            if (not isinstance(np_or_pd.dtype, np.dtype)
+                    and pd.api.types.is_numeric_dtype(np_or_pd.dtype)):
+                return np_or_pd.astype(float)
+            return pd.to_numeric(np_or_pd)
 
         if isinstance(np_or_pd, pd.DataFrame):
-            if not np.all(
-                [np.issubdtype(el, np.number) for el in set(np_or_pd.dtypes)]):
+            if not all(numpy_number(dtype) for dtype in np_or_pd.dtypes):
                 return np_or_pd.astype(float)
 
     except ValueError as exc:
