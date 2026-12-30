@@ -886,7 +886,7 @@ class HistoricalCovariance(BaseForecast):
         each point in time. Default ``np.inf``, meaning that all past is used.
     :type rolling: pandas.Timedelta or np.inf
     :param kelly: Same as in :class:`cvxportfolio.forecast.HistoricalVariance`.
-        Default False.
+        Default True.
     :type kelly: bool
     """
 
